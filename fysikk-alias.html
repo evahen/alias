@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fysikk Alias – Fysikk 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --card: #111827;
+    --card2: #1a2235;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --accent3: #b8ff57;
+    --text: #e8eaf6;
+    --muted: #6b7a99;
+    --border: #1e2d45;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(255,77,109,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    animation: drift2 10s ease-in-out infinite alternate;
+  }
+  @keyframes drift { to { transform: translate(80px, 60px); } }
+  @keyframes drift2 { to { transform: translate(-60px, -80px); } }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+    position: relative;
+  }
+  header h1 {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  header h1 span.fy { color: var(--accent); }
+  header h1 span.alias { color: var(--accent2); }
+  header p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* SETUP SCREEN */
+  #setup-screen {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .player-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 0.72rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .input-group input {
+    width: 100%;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 12px 14px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus { border-color: var(--accent); }
+
+  .topics-title {
+    font-size: 0.72rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .topics-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topic-chip {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 6px 12px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.18s;
+    user-select: none;
+  }
+  .topic-chip.selected {
+    background: rgba(0,229,255,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-start {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.5px;
+    margin-top: 6px;
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(0,229,255,0.3); }
+  .btn-start:active { transform: scale(0.98); }
+  .btn-start:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* GAME SCREEN */
+  #game-screen { display: none; width: 100%; max-width: 700px; gap: 16px; flex-direction: column; align-items: stretch; }
+
+  /* SCOREBOARD */
+  .scoreboard {
+    display: flex;
+    gap: 10px;
+  }
+  .score-card {
+    flex: 1;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .score-card.active-guesser {
+    border-color: var(--accent3);
+    box-shadow: 0 0 18px rgba(184,255,87,0.15);
+  }
+  .score-card.active-explainer {
+    border-color: var(--accent2);
+    box-shadow: 0 0 18px rgba(255,77,109,0.12);
+  }
+  .score-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .score-name {
+    font-weight: 800;
+    font-size: 1rem;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .score-pts {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.5rem;
+    color: var(--accent3);
+    font-weight: 700;
+  }
+  .role-badge {
+    font-size: 0.62rem;
+    font-family: 'Space Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 100px;
+    display: inline-block;
+    margin-top: 4px;
+  }
+  .role-explainer { background: rgba(255,77,109,0.15); color: var(--accent2); }
+  .role-guesser { background: rgba(184,255,87,0.15); color: var(--accent3); }
+
+  /* TOPIC TAG */
+  .topic-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 6px 0;
+  }
+
+  /* CONCEPT CARD */
+  .concept-card {
+    background: var(--card2);
+    border: 2px solid var(--accent);
+    border-radius: 18px;
+    padding: 36px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 40px rgba(0,229,255,0.08);
+  }
+  .concept-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 140px; height: 140px;
+    border: 2px solid rgba(0,229,255,0.08);
+    border-radius: 50%;
+  }
+  .concept-word {
+    font-size: clamp(1.8rem, 6vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: 10px;
+    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.7); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .concept-def {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    line-height: 1.5;
+    max-width: 440px;
+  }
+  .reveal-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: all 0.2s;
+  }
+  .reveal-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ACTION BUTTONS */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .btn-correct {
+    background: var(--accent3);
+    color: #0a0e1a;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-correct:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(184,255,87,0.3); }
+  .btn-skip {
+    background: var(--card);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-skip:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .btn-switch {
+    background: rgba(255,77,109,0.1);
+    color: var(--accent2);
+    border: 1.5px solid var(--accent2);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border-radius: 12px;
+    padding: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .btn-switch:hover { background: rgba(255,77,109,0.2); }
+
+  .btn-reset {
+    background: none;
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    border-radius: 10px;
+    padding: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    width: 100%;
+  }
+  .btn-reset:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ROUND INFO */
+  .round-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .remaining-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-size: 0.68rem;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--accent3);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 0.95rem;
+    padding: 12px 28px;
+    border-radius: 100px;
+    z-index: 100;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.wrong { background: var(--accent2); color: #fff; }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2px 0;
+  }
+
+  /* HIDDEN */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header>
+  <h1><span class="fy">FYSIKK</span> <span class="alias">ALIAS</span></h1>
+  <p>Fysikk 1 — Repetisjonslek</p>
+</header>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="player-inputs">
+    <div class="input-group">
+      <label>Spiller 1</label>
+      <input type="text" id="p1-name" placeholder="Navn..." maxlength="16">
+    </div>
+    <div class="input-group">
+      <label>Spiller 2</label>
+      <input type="text" id="p2-name" placeholder="Navn..." maxlength="16">
+    </div>
+  </div>
+
+  <div>
+    <div class="topics-title">Velg temaer</div>
+    <div class="topics-grid" id="topics-grid"></div>
+  </div>
+
+  <button class="btn-start" id="btn-start" onclick="startGame()">START SPILLET →</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+  <!-- SCOREBOARD -->
+  <div class="scoreboard">
+    <div class="score-card" id="card-p1">
+      <div class="score-label">Spiller 1</div>
+      <div class="score-name" id="disp-p1">—</div>
+      <div class="score-pts" id="pts-p1">0</div>
+      <span class="role-badge" id="badge-p1"></span>
+    </div>
+    <div class="score-card" id="card-p2">
+      <div class="score-label">Spiller 2</div>
+      <div class="score-name" id="disp-p2">—</div>
+      <div class="score-pts" id="pts-p2">0</div>
+      <span class="role-badge" id="badge-p2"></span>
+    </div>
+  </div>
+
+  <div class="round-info">
+    <span id="topic-display" class="topic-tag">—</span>
+    <span class="remaining-pill" id="remaining-display">— igjen</span>
+  </div>
+
+  <!-- CONCEPT CARD -->
+  <div class="concept-card">
+    <div class="concept-word" id="concept-word">—</div>
+    <div class="concept-def hidden" id="concept-def"></div>
+    <button class="reveal-btn" id="reveal-btn" onclick="toggleDef()">Vis hint</button>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="action-row">
+    <button class="btn-correct" onclick="markCorrect()">✓ RIKTIG</button>
+    <button class="btn-skip" onclick="skipConcept()">↷ Hopp over</button>
+  </div>
+
+  <hr class="divider">
+
+  <button class="btn-switch" onclick="switchPlayers()">⇄ Bytt roller</button>
+  <button class="btn-reset" onclick="confirmReset()">↺ Nullstill spillet</button>
+</div>
+
+<script>
+const ALL_CONCEPTS = {
+  "Rettlinjet bevegelse": [
+    { word: "Fart", def: "Tilbakelagt strekning per tidsenhet (skalar størrelse)." },
+    { word: "Hastighet", def: "Fart med retning (vektorstørrelse)." },
+    { word: "Akselerasjon", def: "Endring i hastighet per tidsenhet." },
+    { word: "Posisjonsgraf", def: "Graf som viser posisjon som funksjon av tid." },
+    { word: "Fartsgraf", def: "Graf som viser fart som funksjon av tid." },
+    { word: "Akselerasjonsgraf", def: "Graf som viser akselerasjon som funksjon av tid." },
+    { word: "Strekning", def: "Total avstand tilbakelagt (skalar)." },
+    { word: "Forflytning", def: "Forskyvning fra start til slutt (vektor)." },
+    { word: "Fritt fall", def: "Bevegelse der tyngdekraften er eneste kraft (g ≈ 9,81 m/s²)." },
+    { word: "Gjennomsnittsfart", def: "Total strekning delt på total tid." },
+  ],
+  "Newtons lover": [
+    { word: "Newtons 1. lov", def: "Et legeme i ro forblir i ro – og i bevegelse forblir det i bevegelse – med mindre en kraft virker på det." },
+    { word: "Newtons 2. lov", def: "Nettokraft = masse × akselerasjon. F = ma." },
+    { word: "Newtons 3. lov", def: "For hver kraft finnes en like stor og motsatt rettet kraft." },
+    { word: "Kraftsum", def: "Summen av alle krefter som virker på et legeme." },
+    { word: "Treghet", def: "Et legemes motstand mot endring i bevegelsestilstand." },
+    { word: "Masse", def: "Mengden stoff i et legeme; mål på treghet (kg)." },
+    { word: "Tyngde", def: "Gravitasjonskraften på et legeme; G = mg." },
+    { word: "Normalkraft", def: "Kontaktkraft loddrett på overflaten et legeme hviler på." },
+    { word: "Frilegemediagram", def: "Tegning som viser alle krefter på et legeme." },
+  ],
+  "Energibevaring": [
+    { word: "Kinetisk energi", def: "Bevegelsesenergi: Ek = ½mv²." },
+    { word: "Potensiell energi", def: "Lagringsenergi pga. posisjon: Ep = mgh." },
+    { word: "Mekanisk energi", def: "Summen av kinetisk og potensiell energi." },
+    { word: "Energibevaring", def: "Total energi i et lukket system er konstant." },
+    { word: "Arbeid", def: "Energioverføring: W = F·d·cos(θ). Måles i joule." },
+    { word: "Energi", def: "Noe som ikke kan oppstå eller forsvinne, men som får ting til å skje." },
+    { word: "Effekt", def: "Arbeid per tidsenhet: P = W/t. Måles i watt." },
+    { word: "Virkningsgrad", def: "Nyttig energi ut delt på total energi inn (η)." },
+    { word: "Konservativ kraft", def: "Kraft der arbeidet er uavhengig av veien (f.eks. tyngdekraft)." },
+  ],
+  "Friksjon": [
+    { word: "Hvilefriksjon", def: "Friksjonskraft som hindrer et stillestående legeme i å begynne å bevege seg." },
+    { word: "Glidefriksjon", def: "Friksjonskraft på et legeme som allerede er i bevegelse." },
+    { word: "Friksjonskoeffisient", def: "Forholdstallet μ mellom friksjonskraft og normalkraft." },
+    { word: "Normalkraft", def: "Kraft vinkelrett på kontaktflaten, avgjør friksjonens størrelse." },
+    { word: "Friksjonskraft", def: "Kraft som motvirker relativ bevegelse mellom overflater: f = μN." },
+    { word: "Luftmotstand", def: "Friksjonskraft fra luft som bremser et bevegelig legeme." },
+    { word: "Terminalfart", def: "Fart der luftmotstand balanserer tyngdekraften – ingen videre akselerasjon." },
+    { word: "Ruhet", def: "Overflatens beskaffenhet som påvirker friksjonskoeffisienten." },
+  ],
+  "Bevegelsesmengde": [
+    { word: "Bevegelsesmengde", def: "p = mv. Masse ganger hastighet (vektorstørrelse)." },
+    { word: "Impuls", def: "Kraft ganger tid: J = F·Δt = Δp." },
+    { word: "Bevaring av bevegelsesmengde", def: "Total bevegelsesmengde er konstant i et lukket system uten ytre krefter." },
+    { word: "Støt", def: "Kort kraftpåvirkning mellom to legemer." },
+    { word: "Elastisk støt", def: "Støt der kinetisk energi bevares." },
+    { word: "Uelastisk støt", def: "Støt der kinetisk energi ikke bevares." },
+    { word: "Fullstendig uelastisk støt", def: "Støt der kinetisk energi ikke bevares, legemene henger sammen etter støtet." },
+  ],
+  "Termofysikk": [
+    { word: "Temperatur", def: "Mål på gjennomsnittlig kinetisk energi i partiklene." },
+    { word: "Varme", def: "Energioverføring mellom legemer pga. temperaturforskjell." },
+    { word: "Spesifikk varmekapasitet", def: "Energi for å heve 1 kg av et stoff 1 K: Q = mcΔT." },
+    { word: "Termodynamikkens 1. lov", def: "Energibevaring: ΔU = Q – W (indre energi, varme, arbeid)." },
+    { word: "Termodynamikkens 2. lov", def: "Varme flyter spontant fra varmt til kaldt. Entropi øker." },
+    { word: "Entropi", def: "Mål på uorden eller antall mulige mikrotilstander i et system." },
+    { word: "Smeltevarme", def: "Energi som trengs for å smelte 1 kg av et stoff uten temperaturendring." },
+    { word: "Fordampningsvarme", def: "Energi som trengs for å fordampe 1 kg av et stoff." },
+    { word: "Absolut nullpunkt", def: "0 K = −273,15 °C, lavest mulig temperatur." },
+    { word: "Ideell gass", def: "Teoretisk gass der partiklene ikke samhandler utenom elastiske støt." },
+    { word: "Indre energi", def: "Summen av den indre kinetiske og indre potensielle energien til molekylene." },
+  ],
+  "Elektrisitet": [
+    { word: "Elektrisk ladning", def: "Grunnleggende egenskap hos partikler; måles i coulomb (C)." },
+    { word: "Elektrisk strøm", def: "Ladningsflyt per tidsenhet: I = Q/t. Måles i ampere (A)." },
+    { word: "Spenning", def: "Potensialdifferanse mellom to punkter: U. Måles i volt (V)." },
+    { word: "Motstand", def: "Motvirker strømflyten: R. Måles i ohm (Ω)." },
+    { word: "Ohms lov", def: "U = R·I. Spenning = motstand × strøm." },
+    { word: "Seriekobling", def: "Komponenter koblet én etter én – samme strøm gjennom alle." },
+    { word: "Parallellkobling", def: "Komponenter koblet side om side – samme spenning over alle." },
+    { word: "Effekt (elektrisk)", def: "P = U·I = I²R = U²/R. Måles i watt (W)." },
+    { word: "Kirchhoffs 1. lov", def: "Summen av strøm inn i et forgreiningspunkt = summen ut (ladningsbevaring)." },
+    { word: "Kirchhoffs 2. lov", def: "Summen av spenningsfall rundt en lukket sløyfe er lik summen av de elektromotoriske spenningene i sløyfen." },
+  ],
+  "Strålingslover": [
+    { word: "Elektromagnetisk stråling", def: "Energibølger som ikke trenger medium; lys, røntgen, radio m.m." },
+    { word: "Wiens forskyvningslov", def: "Toppbølgelengde × temperatur = konstant. Varmere → kortere bølger." },
+    { word: "Stefan-Boltzmanns lov", def: "Utstrålingseffekt: P = σT⁴A. Avhenger sterkt av temperatur." },
+    { word: "Svart legeme", def: "Ideelt objekt som absorberer og sender ut all stråling perfekt." },
+    { word: "Absorpsjon", def: "Stråling tas opp av et materiale og omdannes til varme eller andre energiformer." },
+    { word: "Refleksjon", def: "Stråling kastes tilbake fra en overflate uten å bli absorbert." },
+    { word: "Albedo", def: "Tall mellom 0 og 1 som beskriver hvor mye av strålingen som blir reflektert fra en overflate." },
+    { word: "Strålingsbalanse", def: "Jorda mottar like mye energi som den sender ut." },
+  ],
+};
+
+const ALL_TOPICS = Object.keys(ALL_CONCEPTS);
+
+let state = {
+  p1: { name: "Spiller 1", pts: 0 },
+  p2: { name: "Spiller 2", pts: 0 },
+  explainer: 1, // 1 or 2 — who has the screen
+  pool: [],       // remaining concepts this round
+  used: [],       // correctly guessed concepts
+  skipped: [],    // skipped (may return)
+  current: null,
+  defVisible: false,
+  selectedTopics: [...ALL_TOPICS],
+};
+
+// --- SETUP ---
+function initSetup() {
+  const grid = document.getElementById('topics-grid');
+  grid.innerHTML = '';
+  ALL_TOPICS.forEach(t => {
+    const chip = document.createElement('div');
+    chip.className = 'topic-chip selected';
+    chip.textContent = t;
+    chip.dataset.topic = t;
+    chip.onclick = () => {
+      chip.classList.toggle('selected');
+      state.selectedTopics = [...document.querySelectorAll('.topic-chip.selected')].map(c => c.dataset.topic);
+      document.getElementById('btn-start').disabled = state.selectedTopics.length === 0;
+    };
+    grid.appendChild(chip);
+  });
+}
+
+function buildPool(topics) {
+  let pool = [];
+  topics.forEach(t => {
+    (ALL_CONCEPTS[t] || []).forEach(c => pool.push({ ...c, topic: t }));
+  });
+  return shuffle(pool);
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function startGame() {
+  const n1 = document.getElementById('p1-name').value.trim() || 'Spiller 1';
+  const n2 = document.getElementById('p2-name').value.trim() || 'Spiller 2';
+  state.p1 = { name: n1, pts: 0 };
+  state.p2 = { name: n2, pts: 0 };
+  state.explainer = 1;
+  state.pool = buildPool(state.selectedTopics);
+  state.used = [];
+  state.skipped = [];
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+
+  updateScoreboard();
+  nextConcept();
+}
+
+// --- GAME LOGIC ---
+function nextConcept() {
+  if (state.pool.length === 0) {
+    if (state.skipped.length > 0) {
+      state.pool = shuffle([...state.skipped]);
+      state.skipped = [];
+    } else {
+      endRound();
+      return;
+    }
+  }
+  state.current = state.pool.shift();
+  state.defVisible = false;
+
+  document.getElementById('concept-word').textContent = state.current.word;
+  document.getElementById('concept-def').textContent = state.current.def;
+  document.getElementById('concept-def').classList.add('hidden');
+  document.getElementById('reveal-btn').textContent = 'Vis hint';
+  document.getElementById('topic-display').textContent = state.current.topic;
+  updateRemaining();
+}
+
+function toggleDef() {
+  state.defVisible = !state.defVisible;
+  const el = document.getElementById('concept-def');
+  const btn = document.getElementById('reveal-btn');
+  if (state.defVisible) { el.classList.remove('hidden'); btn.textContent = 'Skjul hint'; }
+  else { el.classList.add('hidden'); btn.textContent = 'Vis hint'; }
+}
+
+function markCorrect() {
+  // Guesser gets the point
+  const guesser = state.explainer === 1 ? 'p2' : 'p1';
+  state[guesser].pts++;
+  state.used.push(state.current);
+  showToast(`+1 poeng til ${state[guesser].name}! 🎉`, false);
+  updateScoreboard();
+  nextConcept();
+}
+
+function skipConcept() {
+  state.skipped.push(state.current);
+  showToast('Hoppet over – kommer tilbake!', true);
+  nextConcept();
+}
+
+function switchPlayers() {
+  state.explainer = state.explainer === 1 ? 2 : 1;
+  // Bring skipped back to pool
+  state.pool = shuffle([...state.pool, ...state.skipped]);
+  state.skipped = [];
+  updateScoreboard();
+  nextConcept();
+  showToast('Rollene er byttet! 🔄', false);
+}
+
+function updateScoreboard() {
+  document.getElementById('disp-p1').textContent = state.p1.name;
+  document.getElementById('disp-p2').textContent = state.p2.name;
+  document.getElementById('pts-p1').textContent = state.p1.pts;
+  document.getElementById('pts-p2').textContent = state.p2.pts;
+
+  const c1 = document.getElementById('card-p1');
+  const c2 = document.getElementById('card-p2');
+  const b1 = document.getElementById('badge-p1');
+  const b2 = document.getElementById('badge-p2');
+
+  c1.className = 'score-card';
+  c2.className = 'score-card';
+
+  if (state.explainer === 1) {
+    c1.classList.add('active-explainer');
+    c2.classList.add('active-guesser');
+    b1.textContent = '🗣 Forklarer'; b1.className = 'role-badge role-explainer';
+    b2.textContent = '🎯 Gjetter'; b2.className = 'role-badge role-guesser';
+  } else {
+    c2.classList.add('active-explainer');
+    c1.classList.add('active-guesser');
+    b2.textContent = '🗣 Forklarer'; b2.className = 'role-badge role-explainer';
+    b1.textContent = '🎯 Gjetter'; b1.className = 'role-badge role-guesser';
+  }
+}
+
+function updateRemaining() {
+  const total = state.pool.length + state.skipped.length;
+  document.getElementById('remaining-display').textContent = `${total} begrep igjen`;
+}
+
+function endRound() {
+  const w = state.p1.pts > state.p2.pts ? state.p1.name
+          : state.p2.pts > state.p1.pts ? state.p2.name
+          : null;
+  document.getElementById('concept-word').textContent = w ? `🏆 ${w} vinner!` : '🤝 Uavgjort!';
+  document.getElementById('topic-display').textContent = 'Runden er over';
+  document.getElementById('remaining-display').textContent = '0 begrep igjen';
+  document.getElementById('concept-def').classList.add('hidden');
+  document.getElementById('reveal-btn').classList.add('hidden');
+  document.querySelector('.action-row').style.display = 'none';
+  document.querySelector('.btn-switch').style.display = 'none';
+}
+
+function confirmReset() {
+  if (confirm('Nullstille spillet og gå tilbake til startskjermen?')) resetGame();
+}
+
+function resetGame() {
+  state.p1.pts = 0; state.p2.pts = 0;
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.querySelector('.action-row').style.display = '';
+  document.querySelector('.btn-switch').style.display = '';
+  document.getElementById('reveal-btn').classList.remove('hidden');
+}
+
+// --- TOAST ---
+let toastTimer;
+function showToast(msg, isWrong) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isWrong ? ' wrong' : '');
+  void t.offsetWidth;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// INIT
+initSetup();
+</script>
+</body>
+</html>
